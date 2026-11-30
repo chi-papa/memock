@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>筆メモ</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== HOME VIEW ==================== -->
+    <section id="view-home" class="view is-active">
+      <header class="home-header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">筆</span>
+          <div>
+            <h1 class="brand-title">筆メモ</h1>
+            <p class="brand-sub">手書きのまま、すっと整う簡易メモ</p>
+          </div>
+        </div>
+        <div class="home-actions">
+          <button id="btn-backup-export" class="btn-ghost" type="button">バックアップ</button>
+          <button id="btn-backup-import" class="btn-ghost" type="button">復元</button>
+          <input id="input-backup-file" type="file" accept="application/json" hidden>
+        </div>
+      </header>
+
+      <main class="home-main">
+        <section class="home-section">
+          <h2 class="section-label">便箋を選んで書き始める</h2>
+          <div id="stationery-grid" class="stationery-grid"></div>
+        </section>
+
+        <section class="home-section">
+          <div class="section-head">
+            <h2 class="section-label">保存したメモ</h2>
+            <span id="memo-count" class="memo-count">0件</span>
+          </div>
+          <div id="memo-list" class="memo-list"></div>
+        </section>
+      </main>
+    </section>
+
+    <!-- ==================== EDITOR VIEW ==================== -->
+    <section id="view-editor" class="view">
+      <header class="editor-header">
+        <button id="btn-back-home" class="icon-btn" type="button" aria-label="一覧に戻る">←</button>
+        <input id="editor-title-input" class="title-input" type="text" placeholder="無題のメモ" maxlength="40">
+        <button id="btn-effect-badge" class="effect-badge" type="button" title="確定エフェクト切替">✦ 吸着</button>
+        <button id="btn-open-settings" class="icon-btn" type="button" aria-label="設定">⚙</button>
+      </header>
+
+      <div id="stage-wrap" class="stage-wrap stationery-ivory">
+        <div id="stage-flow" class="stage-flow" aria-label="メモ表示エリア"></div>
+        <div id="stage-placeholder" class="stage-placeholder">下の枠に1文字ずつ書くと、ここに整列します</div>
+      </div>
+
+      <!-- インク＆マーカーバー -->
+      <div class="toolbar-sub">
+        <div id="pen-palette" class="palette-group">
+          <div class="color-dots" id="pen-colors"></div>
+          <div class="divider-v"></div>
+          <div class="width-btns" id="pen-widths"></div>
+        </div>
+        <div id="marker-palette" class="palette-group is-hidden">
+          <div class="color-dots" id="marker-colors"></div>
+          <span class="marker-hint">文字をなぞってマーク</span>
+        </div>
+        <button id="btn-toggle-marker" class="chip-btn" type="button">マーカー</button>
+      </div>
+
+      <!-- 操作バー -->
+      <div class="toolbar-main">
+        <button id="btn-toggle-auto" class="pill-toggle is-auto" type="button">自動 0.9s</button>
+        <div class="toolbar-actions">
+          <button id="btn-commit" class="ctrl-btn is-primary" type="button">確定</button>
+          <button id="btn-space" class="ctrl-btn" type="button">空白</button>
+          <button id="btn-newline" class="ctrl-btn" type="button">改行</button>
+          <button id="btn-backspace" class="ctrl-btn" type="button" aria-label="1文字削除">⌫</button>
+        </div>
+      </div>
+
+      <!-- 1文字専用パッド -->
+      <div id="pad-wrap" class="pad-wrap">
+        <div id="pad-box" class="pad-box">
+          <div class="pad-timer-track"><div id="pad-timer-bar" class="pad-timer-bar"></div></div>
+          <div class="pad-guides" aria-hidden="true"></div>
+          <canvas id="pad-canvas"></canvas>
+          <button id="btn-pad-clear" class="pad-corner-btn left is-hidden" type="button">描き直し</button>
+          <button id="btn-pad-undo" class="pad-corner-btn right is-hidden" type="button">1画戻す</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SETTINGS DRAWER ==================== -->
+    <div id="settings-backdrop" class="drawer-backdrop is-hidden"></div>
+    <aside id="settings-drawer" class="drawer is-hidden" aria-label="設定">
+      <div class="drawer-header">
+        <h2>設定</h2>
+        <button id="btn-close-settings" class="icon-btn" type="button" aria-label="閉じる">✕</button>
+      </div>
+      <div class="drawer-body">
+        <div class="setting-row">
+          <label class="setting-label">確定エフェクト</label>
+          <div id="effect-preview-box" class="effect-preview-box" title="タップで再生">
+            <span id="effect-preview-char" class="effect-preview-char">あ</span>
+            <span class="effect-preview-note">タップでプレビュー</span>
+          </div>
+          <div id="setting-effect-grid" class="option-grid"></div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head">
+            <label class="setting-label" for="setting-delay">自動確定までの待ち時間</label>
+            <span id="setting-delay-val" class="setting-val">0.9秒</span>
+          </div>
+          <input id="setting-delay" type="range" min="400" max="2000" step="100" value="900">
+        </div>
+
+        <div class="setting-row setting-inline">
+          <label class="setting-label" for="setting-align">傾き・サイズ自動整列</label>
+          <input id="setting-align" type="checkbox" checked>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-head">
+            <label class="setting-label" for="setting-size">文字サイズ</label>
+            <span id="setting-size-val" class="setting-val">38px</span>
+          </div>
+          <input id="setting-size" type="range" min="26" max="56" step="2" value="38">
+        </div>
+
+        <div class="setting-row">
+          <label class="setting-label">このメモの便箋を変更</label>
+          <div id="setting-stationery-grid" class="mini-stationery-grid"></div>
+        </div>
+
+        <div class="setting-row setting-actions">
+          <button id="btn-export-png" class="btn-outline" type="button">PNG画像で保存</button>
+          <button id="btn-export-json" class="btn-outline" type="button">JSONで保存</button>
+          <button id="btn-clear-memo" class="btn-danger" type="button">本文をすべて消去</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 最前面エフェクトレイヤー -->
+    <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+  </div>
+
+  <!-- Core -->
+  <script defer src="js/core.js"></script>
+  <!-- Plugins -->
+  <script defer src="js/plugins/stationery.js"></script>
+  <script defer src="js/plugins/storage.js"></script>
+  <script defer src="js/plugins/home.js"></script>
+  <script defer src="js/plugins/auto-aligner.js"></script>
+  <script defer src="js/plugins/stage-renderer.js"></script>
+  <script defer src="js/plugins/pad-input.js"></script>
+  <script defer src="js/plugins/commit-effect.js"></script>
+  <script defer src="js/plugins/marker.js"></script>
+  <script defer src="js/plugins/controls.js"></script>
+  <!-- Bootstrap -->
+  <script defer src="js/app.js"></script>
+</body>
+</html>
